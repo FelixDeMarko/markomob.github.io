@@ -1,0 +1,1442 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
+    <title>FelixDeMarko - Streamer</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preconnect" href="https://lh3.googleusercontent.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Anton&family=Orbitron:wght@500;700&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --pink: #FF2E88;
+            --orange: #FF8A00;
+            --yellow: #FFC93C;
+            --purple: #5B1E9E;
+            --night: #1A0B3B;
+            --teal: #00E5D0;
+            --text: #FFF3E6;
+            --logo-grad: linear-gradient(100deg, #FF4D9D 0%, #FF7A59 50%, #FFC36B 100%);
+        }
+
+        body {
+            min-height: 100vh;
+            font-family: 'Montserrat', sans-serif;
+            color: var(--text);
+            background: var(--night);
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* ===== FUNDO ===== */
+        .bg {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            background:
+                url('https://lh3.googleusercontent.com/d/1pE2YN37Z4IQ5ZKmJBIgjrfRRkrTbwsaT') center / cover no-repeat,
+                linear-gradient(180deg, #1A0B3B 0%, #5B1E9E 28%, #C2307A 55%, #FF6A3D 78%, #FFB347 100%);
+            transform-origin: 50% 60%;
+            will-change: transform;
+            animation: kenburns 40s ease-in-out infinite alternate;
+        }
+
+        .bg-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 1;
+            background:
+                radial-gradient(ellipse at 50% 42%, rgba(26, 11, 59, 0.10) 0%, rgba(26, 11, 59, 0.55) 100%),
+                linear-gradient(180deg, rgba(26, 11, 59, 0.30) 0%, rgba(26, 11, 59, 0) 35%, rgba(26, 11, 59, 0.55) 100%);
+            pointer-events: none;
+        }
+
+        /* ===== CENÁRIO (sol, horizonte, grade) ===== */
+        .scene {
+            position: fixed;
+            inset: 0;
+            overflow: hidden;
+            z-index: 2;
+            pointer-events: none;
+        }
+
+        .sun {
+            position: absolute;
+            left: 50%;
+            bottom: 22%;
+            transform: translateX(-50%);
+            width: min(60vw, 360px);
+            height: min(60vw, 360px);
+            border-radius: 50%;
+            background: linear-gradient(180deg, #FFE066 0%, #FF9E2C 45%, #FF2E88 100%);
+            box-shadow: 0 0 80px rgba(255, 110, 80, 0.7), 0 0 160px rgba(255, 46, 136, 0.45);
+            -webkit-mask-image: repeating-linear-gradient(180deg, #000 0 14px, transparent 14px 18px);
+                    mask-image: repeating-linear-gradient(180deg, #000 0 14px, transparent 14px 18px);
+            opacity: 0.7;
+            will-change: transform;
+            animation: sun-breathe 8s ease-in-out infinite;
+        }
+
+        .horizon-glow {
+            position: absolute;
+            left: 0; right: 0;
+            bottom: 22%;
+            height: 3px;
+            background: linear-gradient(90deg, transparent, var(--yellow), var(--pink), var(--yellow), transparent);
+            box-shadow: 0 0 25px var(--pink);
+            opacity: 0.8;
+        }
+
+        .grid-wrap {
+            position: absolute;
+            left: 0; right: 0;
+            bottom: 0;
+            height: 22%;
+            overflow: hidden;
+            opacity: 0.4;
+        }
+
+        .grid-floor {
+            position: absolute;
+            left: -50%;
+            width: 200%;
+            top: -30px;
+            height: calc(100% + 30px);
+            background:
+                linear-gradient(180deg, rgba(26, 11, 59, 0.95), rgba(60, 15, 90, 0.9)),
+                repeating-linear-gradient(90deg, transparent 0 58px, rgba(255, 46, 136, 0.55) 58px 60px),
+                repeating-linear-gradient(180deg, transparent 0 28px, rgba(255, 46, 136, 0.55) 28px 30px);
+            transform: perspective(300px) rotateX(55deg);
+            transform-origin: top;
+            will-change: transform;
+            animation: grid-move 4s linear infinite;
+        }
+
+        .cursor-glow {
+            position: fixed;
+            z-index: 3;
+            width: 520px;
+            height: 520px;
+            left: 0; top: 0;
+            margin: -260px 0 0 -260px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(255, 140, 120, 0.20) 0%, rgba(255, 46, 136, 0.09) 40%, transparent 70%);
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.6s ease;
+            will-change: transform;
+        }
+
+        #fx {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 4;
+            pointer-events: none;
+        }
+
+        .grain {
+            position: fixed;
+            inset: 0;
+            z-index: 8;
+            pointer-events: none;
+            opacity: 0.05;
+            background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+        }
+
+        /* ===== QUADROS FLUTUANTES (sem texto, nítidos) ===== */
+        .frames {
+            position: fixed;
+            inset: 0;
+            z-index: 5;
+            pointer-events: none;
+        }
+
+        .strip {
+            display: none;
+            width: 100%;
+            justify-content: center;
+            align-items: center;
+            padding: 10px 0;
+            position: relative;
+            z-index: 10;
+        }
+
+        body.narrow .strip { display: flex; }
+
+        .frame {
+            position: absolute;
+            width: var(--w);
+            padding: 6px;
+            border-radius: 10px;
+            background: rgba(22, 8, 52, 0.65);
+            border: 1px solid rgba(255, 190, 215, 0.45);
+            box-shadow: 0 18px 40px rgba(10, 4, 30, 0.55), 0 0 28px rgba(255, 46, 136, 0.25);
+            opacity: var(--op);
+            pointer-events: auto;
+            cursor: zoom-in;
+            backface-visibility: hidden;
+            will-change: transform;
+            transition: opacity 0.4s ease, scale 0.4s ease, box-shadow 0.4s ease;
+            animation: frame-float var(--dur) ease-in-out infinite;
+            animation-delay: var(--delay);
+        }
+
+        .frame.inline {
+            position: relative;
+            left: auto; top: auto; right: auto;
+            flex: 0 0 auto;
+            margin: 0 -2px;
+        }
+
+        .frame:hover, .frame:focus-visible {
+            opacity: 1;
+            scale: 1.1;
+            z-index: 3;
+            outline: none;
+            box-shadow: 0 22px 50px rgba(10, 4, 30, 0.6), 0 0 40px rgba(255, 138, 0, 0.45);
+        }
+
+        .frame .pic {
+            width: 100%;
+            aspect-ratio: var(--ratio);
+            border-radius: 6px;
+            overflow: hidden;
+            background: rgba(20, 10, 40, 0.7);
+        }
+
+        .frame .pic img {
+            width: 100%;
+            height: 100%;
+            object-fit: var(--fit);
+            display: block;
+        }
+
+        /* ===== PÁGINA ===== */
+        .page {
+            position: relative;
+            z-index: 10;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 14px;
+            padding: 24px 15px 50px;
+        }
+
+        /* ===== CARD ===== */
+        .banner-container {
+            position: relative;
+            width: 100%;
+            max-width: 500px;
+            padding: 26px 22px 22px;
+            border-radius: 20px;
+            background: rgba(22, 8, 52, 0.58);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 150, 190, 0.35);
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45), 0 0 50px rgba(255, 46, 136, 0.35);
+            z-index: 20;
+            overflow: hidden;
+            animation: card-glow 6s ease-in-out infinite alternate;
+        }
+
+        .banner-container::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, var(--yellow), var(--orange), var(--pink), var(--purple));
+        }
+
+        .banner-container::after {
+            content: '';
+            position: absolute;
+            top: 0; bottom: 0;
+            width: 40%;
+            left: -60%;
+            background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.10), transparent);
+            transform: skewX(-18deg);
+            animation: shine 9s ease-in-out infinite;
+            pointer-events: none;
+            z-index: 12;
+        }
+
+        .banner-content { position: relative; z-index: 10; display: flex; flex-direction: column; }
+
+        .profile-section {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding-bottom: 20px;
+            margin-bottom: 20px;
+            border-bottom: 1px solid rgba(255, 150, 190, 0.3);
+        }
+
+        .profile-image {
+            position: relative;
+            width: 130px;
+            height: 130px;
+            margin-bottom: 16px;
+            border-radius: 50%;
+            padding: 4px;
+            background: conic-gradient(from 0deg, var(--yellow), var(--orange), var(--pink), var(--purple), var(--teal), var(--yellow));
+            box-shadow: 0 0 30px rgba(255, 46, 136, 0.7);
+            will-change: transform;
+            animation: ring-spin 6s linear infinite;
+        }
+
+        .profile-image img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 50%;
+            border: 3px solid var(--night);
+            display: block;
+            animation: ring-spin-reverse 6s linear infinite;
+            transition: transform 0.4s ease;
+        }
+
+        .profile-image:hover img { transform: scale(1.08); }
+
+        .profile-name {
+            font-family: 'Anton', sans-serif;
+            font-size: 2.2rem;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            text-align: center;
+            background: linear-gradient(180deg, #FFE066 0%, #FF8A00 45%, #FF2E88 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 0 12px rgba(255, 46, 136, 0.6));
+            margin-bottom: 8px;
+        }
+
+        .profile-tag {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.75rem;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            color: var(--teal);
+            padding: 5px 14px;
+            border: 1px solid var(--teal);
+            border-radius: 4px;
+            box-shadow: 0 0 12px rgba(0, 229, 208, 0.4), inset 0 0 10px rgba(0, 229, 208, 0.15);
+            text-shadow: 0 0 8px var(--teal);
+        }
+
+        .info-section { display: flex; flex-direction: column; }
+
+        .banner-text {
+            font-family: 'Anton', sans-serif;
+            font-size: 1.9rem;
+            letter-spacing: 2px;
+            line-height: 1.15;
+            text-align: center;
+            text-transform: uppercase;
+            margin-bottom: 12px;
+            color: var(--text);
+            text-shadow: 3px 3px 0 var(--pink), 6px 6px 0 rgba(91, 30, 158, 0.8);
+        }
+
+        .banner-subtext {
+            text-align: center;
+            font-size: 1rem;
+            line-height: 1.5;
+            color: #FFD9C2;
+            margin-bottom: 18px;
+        }
+
+        .highlight {
+            color: var(--yellow);
+            font-weight: 700;
+            text-shadow: 0 0 10px rgba(255, 201, 60, 0.7);
+        }
+
+        /* ===== BOTÃO CENTRAL DE LIVES ===== */
+        .live-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            width: 100%;
+            margin-bottom: 16px;
+            padding: 13px 18px;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.78rem;
+            font-weight: 700;
+            letter-spacing: 2.5px;
+            text-transform: uppercase;
+            color: var(--text);
+            cursor: pointer;
+            border: 1px solid transparent;
+            border-radius: 14px;
+            background:
+                linear-gradient(rgba(22, 8, 52, 0.85), rgba(22, 8, 52, 0.85)) padding-box,
+                var(--logo-grad) border-box;
+            box-shadow: 0 6px 22px rgba(255, 46, 136, 0.25);
+            transition: transform 0.25s ease, box-shadow 0.25s ease;
+        }
+
+        .live-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(255, 46, 136, 0.5);
+        }
+
+        .live-btn .dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #8b7aa8;
+            flex-shrink: 0;
+        }
+
+        .live-btn .play { width: 14px; height: 14px; fill: currentColor; flex-shrink: 0; }
+
+        .live-btn.is-live {
+            background:
+                linear-gradient(rgba(60, 8, 30, 0.88), rgba(60, 8, 30, 0.88)) padding-box,
+                linear-gradient(100deg, #FF2E2E, #FF2E88) border-box;
+            box-shadow: 0 6px 28px rgba(255, 46, 70, 0.6);
+        }
+
+        .live-btn.is-live .dot {
+            background: #FF2E2E;
+            box-shadow: 0 0 0 0 rgba(255, 46, 46, 0.7);
+            animation: live-pulse 1.4s ease-out infinite;
+        }
+
+        /* ===== REDES ===== */
+        .social-channels {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+        }
+
+        .channel {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 9px 16px;
+            font-size: 0.82rem;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            text-decoration: none;
+            color: var(--text);
+            background: linear-gradient(135deg, rgba(255, 46, 136, 0.25), rgba(91, 30, 158, 0.45));
+            border: 1px solid rgba(255, 150, 190, 0.45);
+            border-radius: 999px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.35);
+            transition: all 0.25s ease;
+            animation: channel-float 8s infinite ease-in-out;
+        }
+
+        .channel:nth-child(1) { animation-delay: 0s; }
+        .channel:nth-child(2) { animation-delay: 1s; }
+        .channel:nth-child(3) { animation-delay: 2s; }
+        .channel:nth-child(4) { animation-delay: 3s; }
+        .channel:nth-child(5) { animation-delay: 4s; }
+        .channel:nth-child(6) { animation-delay: 5s; }
+
+        .channel:hover {
+            transform: translateY(-4px) scale(1.06);
+            color: #fff;
+            background: linear-gradient(135deg, var(--orange), var(--pink));
+            border-color: var(--yellow);
+            box-shadow: 0 8px 25px rgba(255, 46, 136, 0.6), 0 0 18px rgba(255, 138, 0, 0.6);
+        }
+
+        .channel.youtube {
+            background: linear-gradient(135deg, #FF2E2E, #FF2E88);
+            border-color: var(--yellow);
+            box-shadow: 0 4px 20px rgba(255, 46, 70, 0.55);
+        }
+
+        .channel-icon { width: 16px; height: 16px; fill: currentColor; flex-shrink: 0; }
+
+        /* ===== PARTÍCULAS DO CARD ===== */
+        .particles-container {
+            position: absolute;
+            inset: 0;
+            overflow: hidden;
+            z-index: 0;
+            border-radius: 20px;
+        }
+
+        .particle {
+            position: absolute;
+            bottom: -20px;
+            border-radius: 50%;
+            will-change: transform, opacity;
+            animation: particle-rise 15s infinite linear;
+        }
+
+        .footer-note {
+            position: fixed;
+            left: 0; right: 0; bottom: 12px;
+            z-index: 9;
+            text-align: center;
+            font-size: 0.6rem;
+            letter-spacing: 2px;
+            color: rgba(255, 238, 228, 0.45);
+            padding: 0 16px;
+            pointer-events: none;
+        }
+
+        body.narrow .footer-note { display: none; }
+
+        /* ===== PAINEL CENTRAL DE LIVES ===== */
+        .live-modal {
+            position: fixed;
+            inset: 0;
+            z-index: 120;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            background: rgba(10, 4, 25, 0.9);
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+            transition: opacity 0.25s ease, visibility 0.25s ease;
+        }
+
+        .live-modal.open {
+            opacity: 1;
+            visibility: visible;
+            pointer-events: auto;
+        }
+
+        .live-box {
+            position: relative;
+            width: min(960px, 100%);
+            max-height: 96vh;
+            overflow-y: auto;
+            padding: 16px 16px 14px;
+            border-radius: 18px;
+            background: rgba(22, 8, 52, 0.94);
+            border: 1px solid rgba(255, 150, 190, 0.4);
+            box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6), 0 0 50px rgba(255, 46, 136, 0.3);
+        }
+
+        .live-box::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 4px;
+            border-radius: 18px 18px 0 0;
+            background: linear-gradient(90deg, var(--yellow), var(--orange), var(--pink), var(--purple));
+        }
+
+        .live-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin: 6px 0 12px;
+        }
+
+        .live-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+
+        .live-tab {
+            padding: 8px 14px;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.68rem;
+            font-weight: 500;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            color: var(--text);
+            background: rgba(255, 255, 255, 0.07);
+            border: 1px solid rgba(255, 150, 190, 0.35);
+            border-radius: 999px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .live-tab:hover { background: rgba(255, 255, 255, 0.14); }
+
+        .live-tab.active {
+            background: var(--logo-grad);
+            border-color: transparent;
+            color: #fff;
+            box-shadow: 0 4px 16px rgba(255, 46, 136, 0.5);
+        }
+
+        .live-tab .mini-dot {
+            display: none;
+            width: 7px;
+            height: 7px;
+            margin-right: 6px;
+            border-radius: 50%;
+            background: #FF2E2E;
+            animation: live-pulse 1.4s ease-out infinite;
+        }
+
+        .live-tab.is-live .mini-dot { display: inline-block; }
+
+        .live-close {
+            width: 36px;
+            height: 36px;
+            flex-shrink: 0;
+            font-size: 1.3rem;
+            line-height: 1;
+            color: var(--text);
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 150, 190, 0.35);
+            border-radius: 50%;
+            cursor: pointer;
+            transition: background 0.2s ease;
+        }
+
+        .live-close:hover { background: var(--pink); }
+
+        .live-stage {
+            position: relative;
+            width: min(100%, calc(62vh * 16 / 9));
+            margin: 0 auto;
+            aspect-ratio: 16 / 9;
+            border-radius: 12px;
+            overflow: hidden;
+            background: #0b0518;
+        }
+
+        .live-pane {
+            position: absolute;
+            inset: 0;
+            visibility: hidden;
+        }
+
+        .live-pane.active { visibility: visible; }
+
+        .live-pane iframe,
+        .live-pane #twitch-embed { width: 100%; height: 100%; border: 0; display: block; }
+
+        .live-msg {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+            text-align: center;
+            font-size: 0.9rem;
+            line-height: 1.6;
+            color: #FFD9C2;
+        }
+
+        .live-msg.over { background: #0b0518; z-index: 5; }
+
+        .live-msg a.btn {
+            display: inline-block;
+            margin-top: 12px;
+            padding: 10px 18px;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.7rem;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            text-decoration: none;
+            color: #fff;
+            background: var(--logo-grad);
+            border-radius: 999px;
+            box-shadow: 0 6px 20px rgba(255, 46, 136, 0.45);
+        }
+
+        .live-foot {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-top: 10px;
+            font-size: 0.68rem;
+            letter-spacing: 1.5px;
+            color: rgba(255, 238, 228, 0.55);
+        }
+
+        .live-open {
+            color: var(--teal);
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        .live-open:hover { text-decoration: underline; }
+
+        /* ===== LIGHTBOX ===== */
+        .lightbox {
+            position: fixed;
+            inset: 0;
+            z-index: 100;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            background: rgba(10, 4, 25, 0.88);
+            cursor: zoom-out;
+        }
+
+        .lightbox.open { display: flex; animation: fade 0.25s ease; }
+
+        .lightbox img {
+            max-width: 100%;
+            max-height: 100%;
+            border-radius: 14px;
+            box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6);
+        }
+
+        /* ===== ANIMAÇÕES ===== */
+        @keyframes kenburns {
+            from { transform: scale(1.02); }
+            to { transform: scale(1.12) translate(-1.2%, -1%); }
+        }
+        @keyframes sun-breathe {
+            0%, 100% { transform: translateX(-50%) scale(1); }
+            50% { transform: translateX(-50%) scale(1.04); }
+        }
+        @keyframes grid-move {
+            from { transform: perspective(300px) rotateX(55deg) translateY(0); }
+            to { transform: perspective(300px) rotateX(55deg) translateY(30px); }
+        }
+        @keyframes card-glow {
+            from { box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45), 0 0 40px rgba(255, 46, 136, 0.3); }
+            to { box-shadow: 0 16px 50px rgba(0, 0, 0, 0.5), 0 0 70px rgba(255, 138, 0, 0.45); }
+        }
+        @keyframes shine {
+            0%, 70% { left: -60%; }
+            100% { left: 140%; }
+        }
+        @keyframes ring-spin { to { transform: rotate(360deg); } }
+        @keyframes ring-spin-reverse { to { transform: rotate(-360deg); } }
+        @keyframes channel-float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-4px); }
+        }
+        @keyframes particle-rise {
+            0% { transform: translateY(0) translateX(0) scale(1); opacity: 0; }
+            10% { opacity: 0.9; }
+            90% { opacity: 0.7; }
+            100% { transform: translateY(-420px) translateX(40px) scale(0.8); opacity: 0; }
+        }
+        @keyframes frame-float {
+            0%, 100% { transform: translateY(0) rotate(var(--rot)); }
+            50% { transform: translateY(-12px) rotate(calc(var(--rot) + 2deg)); }
+        }
+        @keyframes live-pulse {
+            0% { box-shadow: 0 0 0 0 rgba(255, 46, 46, 0.7); }
+            70% { box-shadow: 0 0 0 10px rgba(255, 46, 46, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(255, 46, 46, 0); }
+        }
+        @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes rise {
+            from { opacity: 0; transform: translateY(22px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .reveal { opacity: 0; animation: rise 0.9s cubic-bezier(.2, .7, .2, 1) forwards, card-glow 6s ease-in-out 1s infinite alternate; }
+
+        /* ===== RESPONSIVO ===== */
+        @media (max-width: 480px) {
+            .frame { padding: 4px; border-radius: 8px; }
+            .live-tab { padding: 7px 10px; font-size: 0.6rem; letter-spacing: 1px; }
+            .live-btn { font-size: 0.68rem; letter-spacing: 1.5px; padding: 12px 12px; }
+        }
+
+        @media (max-width: 360px) {
+            .banner-container { padding: 20px 14px; }
+            .profile-image { width: 105px; height: 105px; }
+            .profile-name { font-size: 1.8rem; }
+            .banner-text { font-size: 1.5rem; }
+            .channel { font-size: 0.72rem; padding: 7px 12px; }
+        }
+
+        @media (min-width: 768px) {
+            .banner-container { max-width: 600px; padding: 32px 28px 26px; }
+            .profile-image { width: 150px; height: 150px; }
+            .profile-name { font-size: 2.8rem; }
+            .banner-text { font-size: 2.3rem; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { animation: none !important; transition: none !important; }
+            .reveal { opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+    <div class="bg"></div>
+    <div class="bg-overlay"></div>
+
+    <div class="scene">
+        <div class="sun"></div>
+        <div class="horizon-glow"></div>
+        <div class="grid-wrap"><div class="grid-floor"></div></div>
+    </div>
+
+    <div class="cursor-glow" id="glow"></div>
+    <canvas id="fx"></canvas>
+    <div class="frames" id="frames"></div>
+    <div class="grain"></div>
+
+    <main class="page">
+        <div class="strip" id="stripTop"></div>
+
+        <div class="banner-container reveal" id="card">
+            <div class="banner-content">
+                <div class="profile-section">
+                    <div class="profile-image">
+                        <img src="https://avatars.githubusercontent.com/u/121744737?v=4" alt="Marko Davi">
+                    </div>
+                    <div class="profile-name">FelixDeMarko</div>
+                    <div class="profile-tag">Streamer</div>
+                </div>
+
+                <div class="info-section">
+                    <div class="banner-text">Entra na live!</div>
+                    <div class="banner-subtext">Soulslike, RPGs de fantasia, FPS e coop local, <span class="highlight">com papo bom no chat.</span></div>
+
+                    <button class="live-btn" id="liveBtn" type="button">
+                        <span class="dot"></span>
+                        <span id="liveBtnText">Central de lives</span>
+                        <svg class="play" viewBox="0 0 16 16"><path d="M4 2.5v11l9-5.5z"/></svg>
+                    </button>
+
+                    <div class="social-channels">
+                        <a href="https://www.youtube.com/channel/UCb7shiIZlQFa00NtBve463Q" class="channel youtube" target="_blank" rel="noopener">
+                            <svg class="channel-icon" viewBox="0 0 16 16">
+                                <path d="M8.051 1.999h.089c.822.003 4.987.033 6.11.335a2.01 2.01 0 0 1 1.415 1.42c.101.38.172.883.22 1.402l.01.104.022.26.008.104c.065.914.073 1.77.074 1.957v.075c-.001.194-.01 1.108-.082 2.06l-.008.105-.009.104c-.05.572-.124 1.14-.235 1.558a2.007 2.007 0 0 1-1.415 1.42c-1.16.312-5.569.334-6.18.335h-.142c-.309 0-1.587-.006-2.927-.052l-.17-.006-.087-.004-.171-.007-.171-.007c-1.11-.049-2.167-.128-2.654-.26a2.007 2.007 0 0 1-1.415-1.419c-.111-.417-.185-.986-.235-1.558L.09 9.82l-.008-.104A31.4 31.4 0 0 1 0 7.68v-.123c.002-.215.01-.958.064-1.778l.007-.103.003-.052.008-.104.022-.26.01-.104c.048-.519.119-1.023.22-1.402a2.007 2.007 0 0 1 1.415-1.42c.487-.13 1.544-.21 2.654-.26l.17-.007.172-.006.086-.003.171-.007A99.788 99.788 0 0 1 7.858 2h.193zM6.4 5.209v4.818l4.157-2.408L6.4 5.209z"/>
+                            </svg>
+                            <span>YouTube</span>
+                        </a>
+
+                        <a href="https://twitch.tv/felixdemarko" class="channel" target="_blank" rel="noopener">
+                            <svg class="channel-icon" viewBox="0 0 16 16">
+                                <path d="M3.857 0 1 2.857v10.286h3.429V16l2.857-2.857H9.57L14.714 8V0H3.857zm9.714 7.429-2.285 2.285H9l-2 2v-2H4.429V1.143h9.142v6.286z"/>
+                                <path d="M11.857 3.143h-1.143V6.57h1.143V3.143zm-3.143 0H7.571V6.57h1.143V3.143z"/>
+                            </svg>
+                            <span>Twitch</span>
+                        </a>
+
+                        <a href="https://kick.com/felixdemarko" class="channel" target="_blank" rel="noopener">
+                            <svg class="channel-icon" viewBox="0 0 24 24">
+                                <path fill-rule="evenodd" d="M5 1C2.79086 1 1 2.79086 1 5v14c0 2.2091 1.79086 4 4 4h14c2.2091 0 4 -1.7909 4 -4V5c0 -2.20914 -1.7909 -4 -4 -4H5Zm5.3696 3.5H5.47827v15h4.89133v-3.2609H12v1.6305h1.6304V19.5h4.8913v-4.8913h-1.6304v-1.6304h-1.6304v-1.9566h1.6304V9.3913h1.6304V4.5h-4.8913v1.63043H12v1.63044h-1.6304V4.5Z" clip-rule="evenodd"/>
+                            </svg>
+                            <span>Kick</span>
+                        </a>
+
+                        <a href="https://www.instagram.com/felixd.marco/" class="channel" target="_blank" rel="noopener">
+                            <svg class="channel-icon" viewBox="0 0 16 16">
+                                <path d="M8 0C5.829 0 5.556.01 4.703.048 3.85.088 3.269.222 2.76.42a3.9 3.9 0 0 0-1.417.923A3.9 3.9 0 0 0 .42 2.76C.222 3.268.087 3.85.048 4.7.01 5.555 0 5.827 0 8.001c0 2.172.01 2.444.048 3.297.04.852.174 1.433.372 1.942.205.526.478.972.923 1.417.444.445.89.719 1.416.923.51.198 1.09.333 1.942.372C5.555 15.99 5.827 16 8 16s2.444-.01 3.298-.048c.851-.04 1.434-.174 1.943-.372a3.9 3.9 0 0 0 1.416-.923c.445-.445.718-.891.923-1.417.197-.509.332-1.09.372-1.942C15.99 10.445 16 10.173 16 8s-.01-2.445-.048-3.299c-.04-.851-.175-1.433-.372-1.941a3.9 3.9 0 0 0-.923-1.417A3.9 3.9 0 0 0 13.24.42c-.51-.198-1.092-.333-1.943-.372C10.443.01 10.172 0 7.998 0zm-.717 1.442h.718c2.136 0 2.389.007 3.232.046.78.035 1.204.166 1.486.275.373.145.64.319.92.599s.453.546.598.92c.11.281.24.705.275 1.485.039.843.047 1.096.047 3.231s-.008 2.389-.047 3.232c-.035.78-.166 1.203-.275 1.485a2.5 2.5 0 0 1-.599.919c-.28.28-.546.453-.92.598-.28.11-.704.24-1.485.276-.843.038-1.096.047-3.232.047s-2.39-.009-3.233-.047c-.78-.036-1.203-.166-1.485-.276a2.5 2.5 0 0 1-.92-.598 2.5 2.5 0 0 1-.6-.92c-.109-.281-.24-.705-.275-1.485-.038-.843-.046-1.096-.046-3.233s.008-2.388.046-3.231c.036-.78.166-1.204.276-1.486.145-.373.319-.64.599-.92s.546-.453.92-.598c.282-.11.705-.24 1.485-.276.738-.034 1.024-.044 2.515-.045zm4.988 1.328a.96.96 0 1 0 0 1.92.96.96 0 0 0 0-1.92m-4.27 1.122a4.109 4.109 0 1 0 0 8.217 4.109 4.109 0 0 0 0-8.217m0 1.441a2.667 2.667 0 1 1 0 5.334 2.667 2.667 0 0 1 0-5.334"/>
+                            </svg>
+                            <span>Instagram</span>
+                        </a>
+
+                        <a href="https://x.com/FelixDeMarko" class="channel" target="_blank" rel="noopener">
+                            <svg class="channel-icon" viewBox="0 0 16 16">
+                                <path d="M12.6.75h2.454l-5.36 6.142L16 15.25h-4.937l-3.867-5.07-4.425 5.07H.316l5.733-6.57L0 .75h5.063l3.495 4.633L12.601.75Zm-.86 13.028h1.36L4.323 2.145H2.865l8.477 11.633Z"/>
+                            </svg>
+                            <span>Twitter</span>
+                        </a>
+
+                        <a href="https://www.tiktok.com/@felixdemarko" class="channel" target="_blank" rel="noopener">
+                            <svg class="channel-icon" viewBox="0 0 16 16">
+                                <path d="M9 0h1.98c.144.715.54 1.617 1.235 2.512C12.895 3.389 13.797 4 15 4v2c-1.753 0-3.07-.814-4-1.829V11a5 5 0 1 1-5-5v2a3 3 0 1 0 3 3Z"/>
+                            </svg>
+                            <span>TikTok</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="particles-container" id="particles"></div>
+        </div>
+
+        <div class="strip" id="stripBottom"></div>
+    </main>
+
+    <div class="footer-note">Página de fã sem fins lucrativos &middot; Grand Theft Auto VI &copy; Rockstar Games / Take-Two Interactive</div>
+
+    <!-- CENTRAL DE LIVES -->
+    <div class="live-modal" id="liveModal" aria-hidden="true">
+        <div class="live-box">
+            <div class="live-head">
+                <div class="live-tabs" id="liveTabs"></div>
+                <button class="live-close" id="liveClose" type="button" aria-label="Fechar">&times;</button>
+            </div>
+            <div class="live-stage" id="liveStage">
+                <div class="live-pane" data-pane="twitch"><div id="twitch-embed"></div></div>
+                <div class="live-pane" data-pane="kick"></div>
+                <div class="live-pane" data-pane="youtube"></div>
+                <div class="live-pane" data-pane="videos"></div>
+            </div>
+            <div class="live-foot">
+                <span>Clique fora ou aperte Esc para fechar</span>
+                <a class="live-open" id="liveOpen" href="#" target="_blank" rel="noopener">Abrir na plataforma &#8599;</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="lightbox" id="lightbox"><img src="" alt=""></div>
+
+    <script>
+        /* Estado global dos efeitos (declarado no topo para evitar erros de ordem) */
+        const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        let fxRunning = false;
+
+        /* =========================================================
+           CONFIGURAÇÃO DA CENTRAL DE LIVES
+           ========================================================= */
+        const LIVE = {
+            twitch: 'felixdemarko',
+            kick: 'felixdemarko',
+            youtubeChannelId: 'UCb7shiIZlQFa00NtBve463Q',
+            checkTwitchStatus: true
+        };
+
+        /* =========================================================
+           QUADROS FLUTUANTES (posição calculada automaticamente)
+           ========================================================= */
+        const FRAMES = [
+            { src: 'https://lh3.googleusercontent.com/d/1B89aoCJnaF-YGCZAS2EbRl00JYm1hgYy',
+              label: 'Mapa de Leonida', w: 160, ratio: '3/4', rot: -6, depth: 1, fit: 'contain' },
+
+            { src: 'https://lh3.googleusercontent.com/d/1oEdkdYIVRRHs348ntpudfUErsGScUsv-',
+              label: 'Vice City', w: 200, ratio: '16/9', rot: 5, depth: 1, fit: 'cover' },
+
+            { src: 'https://lh3.googleusercontent.com/d/1iVvO-WtI1Mv0cTc54WpubAs2SSHVwDfG',
+              label: 'GTA 6', w: 200, ratio: '16/9', rot: 4, depth: 1, fit: 'cover' },
+
+            { src: 'https://lh3.googleusercontent.com/d/1aglEkefyUYbOPozT-BqhyaKDEkJgV64F',
+              label: 'Vice City, silhueta', w: 150, ratio: '3/4', rot: -5, depth: 2, fit: 'contain' },
+
+            { src: 'https://lh3.googleusercontent.com/d/17EruyiXsieH0Mwo6o9Ir8hWNW-oFrDjo',
+              label: 'Brian e amigos', w: 190, ratio: '16/9', rot: -4, depth: 2, fit: 'cover' },
+
+            { src: 'https://lh3.googleusercontent.com/d/1jRnzRqRYFNk9VX8lpQUfOxssPt5GVR8d',
+              label: 'Jason e Lucia', w: 190, ratio: '16/9', rot: 6, depth: 2, fit: 'cover' }
+        ];
+
+        const framesEl = document.getElementById('frames');
+        const stripTop = document.getElementById('stripTop');
+        const stripBottom = document.getElementById('stripBottom');
+        const cardEl = document.getElementById('card');
+        const lightbox = document.getElementById('lightbox');
+        const lightboxImg = lightbox.querySelector('img');
+        const frameEls = [];
+
+        FRAMES.forEach(function (f, i) {
+            const depth = f.depth || 1;
+            const parts = (f.ratio || '16/9').split('/').map(Number);
+            const r = parts[0] / parts[1];
+
+            const el = document.createElement('div');
+            el.className = 'frame';
+            el.tabIndex = 0;
+            el.setAttribute('role', 'button');
+            el.setAttribute('aria-label', 'Ampliar: ' + f.label);
+            el.style.setProperty('--ratio', f.ratio || '16/9');
+            el.style.setProperty('--fit', f.fit || 'cover');
+            el.style.setProperty('--rot', (f.rot || 0) + 'deg');
+            el.style.setProperty('--op', depth === 1 ? 0.98 : 0.92);
+            el.style.setProperty('--dur', (7 + i * 1.3) + 's');
+            el.style.setProperty('--delay', (-i * 1.7) + 's');
+            el.style.zIndex = 4 - depth;
+
+            el.innerHTML = '<div class="pic"><img alt="' + f.label + '" decoding="async"></div>';
+
+            /* miniatura leve; se o Drive não aceitar, usa a original */
+            const img = el.querySelector('img');
+            let triedOriginal = false;
+            img.addEventListener('error', function () {
+                if (!triedOriginal) { triedOriginal = true; img.src = f.src; }
+                else { el.style.display = 'none'; }
+            });
+            img.src = f.src + '=w640';
+
+            const open = function () { lightboxImg.src = f.src; lightbox.classList.add('open'); };
+            el.addEventListener('click', open);
+            el.addEventListener('keydown', function (e) { if (e.key === 'Enter') open(); });
+
+            framesEl.appendChild(el);
+            frameEls.push({ el: el, f: f, i: i, r: r });
+        });
+
+        /* ===== LAYOUT RESPONSIVO DOS QUADROS ===== */
+        function layoutFrames() {
+            const vw = window.innerWidth;
+            const vh = window.innerHeight;
+            const card = cardEl.getBoundingClientRect();
+            const gutter = (vw - card.width) / 2;
+            const perSide = Math.ceil(frameEls.length / 2);
+            const slotH = (vh - 30) / perSide;
+            const wide = gutter >= 190 && slotH >= 130;
+            const EXTRA = 14;
+
+            document.body.classList.toggle('narrow', !wide);
+
+            if (wide) {
+                const scale = Math.min(1.3, Math.max(1, vw / 1440));
+
+                frameEls.forEach(function (o) {
+                    if (o.el.parentNode !== framesEl) framesEl.appendChild(o.el);
+                    o.el.classList.remove('inline');
+
+                    const left = o.i % 2 === 0;
+                    const k = Math.floor(o.i / 2);
+
+                    let w = Math.min(o.f.w * scale, gutter - 30, (slotH - EXTRA - 20) * o.r);
+                    w = Math.max(w, 90);
+                    const h = w / o.r + EXTRA;
+                    const gap = 16 + ((o.i * 37) % 44);
+
+                    let x = left ? card.left - w - gap : card.right + gap;
+                    x = Math.max(10, Math.min(x, vw - w - 10));
+
+                    let y = 15 + k * slotH + (slotH - h) / 2 + (((o.i * 23) % 21) - 10);
+                    y = Math.max(10, Math.min(y, vh - h - 10));
+
+                    o.el.style.setProperty('--w', w + 'px');
+                    o.el.style.left = x + 'px';
+                    o.el.style.top = y + 'px';
+                    o.el.style.right = 'auto';
+                });
+            } else {
+                const perStrip = Math.ceil(frameEls.length / 2);
+
+                frameEls.forEach(function (o) {
+                    const target = o.i % 2 === 0 ? stripTop : stripBottom;
+                    if (o.el.parentNode !== target) target.appendChild(o.el);
+                    o.el.classList.add('inline');
+
+                    const w = Math.max(70, Math.min(o.f.w, (vw - 28) / perStrip + 6));
+                    o.el.style.setProperty('--w', w + 'px');
+                    o.el.style.left = '';
+                    o.el.style.top = '';
+                    o.el.style.right = '';
+                });
+            }
+        }
+
+        let layoutQueued = false;
+        function queueLayout() {
+            if (layoutQueued) return;
+            layoutQueued = true;
+            requestAnimationFrame(function () { layoutQueued = false; layoutFrames(); });
+        }
+
+        window.addEventListener('resize', queueLayout);
+        window.addEventListener('orientationchange', queueLayout);
+        window.addEventListener('load', queueLayout);
+        if (window.ResizeObserver) new ResizeObserver(queueLayout).observe(cardEl);
+        layoutFrames();
+
+        lightbox.addEventListener('click', function () { lightbox.classList.remove('open'); });
+
+        /* =========================================================
+           CENTRAL DE LIVES
+           ========================================================= */
+        const liveModal = document.getElementById('liveModal');
+        const liveBtn = document.getElementById('liveBtn');
+        const liveBtnText = document.getElementById('liveBtnText');
+        const liveTabsEl = document.getElementById('liveTabs');
+        const liveOpen = document.getElementById('liveOpen');
+        const panes = {};
+        document.querySelectorAll('.live-pane').forEach(function (p) { panes[p.dataset.pane] = p; });
+
+        const ytId = LIVE.youtubeChannelId;
+        const TABS = [
+            { id: 'twitch', name: 'Twitch' },
+            { id: 'kick', name: 'Kick' },
+            { id: 'youtube', name: 'YouTube ao vivo' },
+            { id: 'videos', name: 'YouTube vídeos' }
+        ];
+
+        const SOURCES = {
+            kick: LIVE.kick ? 'https://player.kick.com/' + encodeURIComponent(LIVE.kick) : '',
+            youtube: ytId ? 'https://www.youtube-nocookie.com/embed/live_stream?channel=' + encodeURIComponent(ytId) + '&playsinline=1' : '',
+            videos: ytId ? 'https://www.youtube-nocookie.com/embed/videoseries?list=UU' + encodeURIComponent(ytId.replace(/^UC/, '')) : ''
+        };
+
+        const LINKS = {
+            twitch: 'https://www.twitch.tv/' + LIVE.twitch,
+            kick: 'https://kick.com/' + LIVE.kick,
+            youtube: 'https://www.youtube.com/channel/' + ytId + '/live',
+            videos: 'https://www.youtube.com/channel/' + ytId + '/videos'
+        };
+
+        let activeTab = 'twitch';
+        let twitchPlayer = null;
+        let twitchLive = false;
+        let twitchReady = false;
+        let twitchStarted = false;
+
+        function buildTabs() {
+            TABS.filter(function (t) {
+                return (t.id !== 'youtube' && t.id !== 'videos') || ytId;
+            }).forEach(function (t) {
+                const b = document.createElement('button');
+                b.type = 'button';
+                b.className = 'live-tab';
+                b.dataset.tab = t.id;
+                b.innerHTML = '<span class="mini-dot"></span>' + t.name;
+                b.addEventListener('click', function () { selectTab(t.id); });
+                liveTabsEl.appendChild(b);
+            });
+        }
+
+        function setPaneContent(id, on) {
+            const pane = panes[id];
+            if (!pane || id === 'twitch') return;
+            const existing = pane.querySelector('iframe');
+
+            if (!on) {
+                if (existing) existing.remove();
+                return;
+            }
+            if (existing || pane.querySelector('.live-msg')) return;
+
+            if (window.location.protocol === 'file:' && (id === 'youtube' || id === 'videos')) {
+                const fm = document.createElement('div');
+                fm.className = 'live-msg';
+                fm.innerHTML = '<div>O YouTube só carrega com a página hospedada ou em servidor local.' +
+                    '<br><a class="btn" href="' + LINKS[id] + '" target="_blank" rel="noopener">Abrir no YouTube</a></div>';
+                pane.appendChild(fm);
+                return;
+            }
+
+            if (!SOURCES[id]) {
+                const m = document.createElement('div');
+                m.className = 'live-msg';
+                m.textContent = 'Canal não configurado no código.';
+                pane.appendChild(m);
+                return;
+            }
+            const fr = document.createElement('iframe');
+            fr.src = SOURCES[id];
+            fr.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+            fr.allowFullscreen = true;
+            fr.setAttribute('scrolling', 'no');
+            fr.title = 'Player ' + id;
+            fr.referrerPolicy = 'strict-origin-when-cross-origin';
+            pane.appendChild(fr);
+        }
+
+        function selectTab(id) {
+            activeTab = id;
+            Object.keys(panes).forEach(function (k) {
+                const on = k === id;
+                panes[k].classList.toggle('active', on);
+                setPaneContent(k, on);
+            });
+            liveTabsEl.querySelectorAll('.live-tab').forEach(function (b) {
+                b.classList.toggle('active', b.dataset.tab === id);
+            });
+            liveOpen.href = LINKS[id] || '#';
+            if (id !== 'twitch' && twitchPlayer && twitchPlayer.pause) {
+                try { twitchPlayer.pause(); } catch (e) {}
+            }
+        }
+
+        function openLive() {
+            ensureTwitch();
+            liveModal.classList.add('open');
+            liveModal.setAttribute('aria-hidden', 'false');
+            stopFx();
+            selectTab(twitchLive ? 'twitch' : activeTab);
+        }
+
+        function closeLive() {
+            liveModal.classList.remove('open');
+            liveModal.setAttribute('aria-hidden', 'true');
+            Object.keys(panes).forEach(function (k) { setPaneContent(k, false); });
+            if (twitchPlayer && twitchPlayer.pause) {
+                try { twitchPlayer.pause(); } catch (e) {}
+            }
+            startFx();
+        }
+
+        function setTwitchLive(isLive) {
+            twitchLive = isLive;
+            liveBtn.classList.toggle('is-live', isLive);
+            liveBtnText.textContent = isLive ? 'Ao vivo na Twitch' : 'Central de lives';
+            const tab = liveTabsEl.querySelector('[data-tab="twitch"]');
+            if (tab) tab.classList.toggle('is-live', isLive);
+        }
+
+        /* ----- Twitch: domínios aceitos (parent) ----- */
+        function twitchParents() {
+            const set = {};
+            function add(h) { if (h) set[h] = true; }
+            add(window.location.hostname);
+            try {
+                if (window.location.ancestorOrigins) {
+                    for (let i = 0; i < window.location.ancestorOrigins.length; i++) {
+                        add(new URL(window.location.ancestorOrigins[i]).hostname);
+                    }
+                }
+            } catch (e) {}
+            try { if (document.referrer) add(new URL(document.referrer).hostname); } catch (e) {}
+            add('localhost');
+            return Object.keys(set);
+        }
+
+        function showTwitchFallback(text) {
+            const pane = panes.twitch;
+            if (pane.querySelector('.live-msg')) return;
+            const m = document.createElement('div');
+            m.className = 'live-msg over';
+            m.innerHTML = '<div>' + text +
+                '<br><a class="btn" href="' + LINKS.twitch + '" target="_blank" rel="noopener">Abrir na Twitch</a></div>';
+            pane.appendChild(m);
+        }
+
+        function removeTwitchFallback() {
+            const m = panes.twitch.querySelector('.live-msg');
+            if (m) m.remove();
+        }
+
+        function initTwitch() {
+            if (!window.Twitch || !LIVE.twitch) return;
+            try {
+                const embed = new Twitch.Embed('twitch-embed', {
+                    width: '100%',
+                    height: '100%',
+                    channel: LIVE.twitch,
+                    layout: 'video',
+                    autoplay: false,
+                    muted: true,
+                    parent: twitchParents()
+                });
+                embed.addEventListener(Twitch.Embed.VIDEO_READY, function () {
+                    twitchReady = true;
+                    removeTwitchFallback();
+                    twitchPlayer = embed.getPlayer();
+                    twitchPlayer.addEventListener(Twitch.Player.ONLINE, function () { setTwitchLive(true); });
+                    twitchPlayer.addEventListener(Twitch.Player.OFFLINE, function () { setTwitchLive(false); });
+                });
+                setTimeout(function () {
+                    if (!twitchReady) {
+                        showTwitchFallback('Não consegui carregar o player da Twitch aqui. Isso acontece quando a página não está hospedada num endereço https aceito pela Twitch.');
+                    }
+                }, 9000);
+            } catch (e) {
+                showTwitchFallback('Erro ao iniciar o player da Twitch.');
+            }
+        }
+
+        /* Carrega a Twitch só quando necessário (ocioso ou ao abrir a central) */
+        function ensureTwitch() {
+            if (twitchStarted || !LIVE.twitch) return;
+            twitchStarted = true;
+
+            if (window.location.protocol === 'file:') {
+                showTwitchFallback('A Twitch só carrega com a página hospedada (https) ou em um servidor local, e não abrindo o arquivo direto do computador.');
+                return;
+            }
+            const s = document.createElement('script');
+            s.src = 'https://embed.twitch.tv/embed/v1.js';
+            s.async = true;
+            s.onload = initTwitch;
+            s.onerror = function () { showTwitchFallback('O script da Twitch foi bloqueado (verifique bloqueadores de anúncios).'); };
+            document.head.appendChild(s);
+        }
+
+        buildTabs();
+        selectTab('twitch');
+        closeLive();
+
+        liveBtn.addEventListener('click', openLive);
+        document.getElementById('liveClose').addEventListener('click', closeLive);
+        liveModal.addEventListener('click', function (e) { if (e.target === liveModal) closeLive(); });
+
+        if (LIVE.checkTwitchStatus) {
+            window.addEventListener('load', function () {
+                setTimeout(function () {
+                    if ('requestIdleCallback' in window) requestIdleCallback(ensureTwitch, { timeout: 6000 });
+                    else ensureTwitch();
+                }, 3000);
+            });
+        }
+
+        document.addEventListener('keydown', function (e) {
+            if (e.key !== 'Escape') return;
+            lightbox.classList.remove('open');
+            if (liveModal.classList.contains('open')) closeLive();
+        });
+
+        /* =========================================================
+           PARTÍCULAS DENTRO DO CARD
+           ========================================================= */
+        function createParticles() {
+            const container = document.getElementById('particles');
+            const colors = [
+                'rgba(255, 201, 60, 0.85)',
+                'rgba(255, 138, 0, 0.85)',
+                'rgba(255, 46, 136, 0.85)',
+                'rgba(0, 229, 208, 0.75)'
+            ];
+
+            for (let i = 0; i < 14; i++) {
+                const p = document.createElement('div');
+                p.classList.add('particle');
+                const size = Math.random() * 4 + 2;
+                p.style.width = size + 'px';
+                p.style.height = size + 'px';
+                p.style.left = Math.random() * 100 + '%';
+                p.style.animationDuration = (Math.random() * 10 + 10) + 's';
+                p.style.animationDelay = (Math.random() * 5) + 's';
+                p.style.background = colors[Math.floor(Math.random() * colors.length)];
+                container.appendChild(p);
+            }
+        }
+        window.addEventListener('load', createParticles);
+
+        /* =========================================================
+           EFEITOS DE FUNDO (leves): bolinhas + brilhos + luz no mouse
+           ========================================================= */
+        const canvas = document.getElementById('fx');
+        const ctx = canvas.getContext('2d');
+        const glow = document.getElementById('glow');
+        const COLORS = ['255,46,136', '255,138,0', '255,201,60', '170,130,255', '0,229,208'];
+        const mouse = { x: -9999, y: -9999 };
+        let W, H, dpr, orbs = [], sparks = [];
+
+        function makeSprite(color, size) {
+            const c = document.createElement('canvas');
+            c.width = c.height = size;
+            const x = c.getContext('2d');
+            const g = x.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+            g.addColorStop(0, 'rgba(' + color + ',1)');
+            g.addColorStop(0.55, 'rgba(' + color + ',0.45)');
+            g.addColorStop(1, 'rgba(' + color + ',0)');
+            x.fillStyle = g;
+            x.fillRect(0, 0, size, size);
+            return c;
+        }
+
+        const orbSprites = COLORS.map(function (c) { return makeSprite(c, 96); });
+        const SPARK_COLORS = ['255,236,200'].concat(COLORS);
+        const sparkSprites = SPARK_COLORS.map(function (c) { return makeSprite(c, 32); });
+
+        function rand(a, b) { return a + Math.random() * (b - a); }
+
+        function makeOrb(initial) {
+            const r = rand(6, 40);
+            return {
+                x: rand(0, W),
+                y: initial ? rand(0, H) : H + r * 2,
+                r: r,
+                vy: -rand(0.12, 0.5) * (1 - r / 80),
+                vx: 0,
+                phase: rand(0, 6.28),
+                speed: rand(0.2, 0.8),
+                a: rand(0.10, 0.32) * (r > 26 ? 0.7 : 1),
+                ci: Math.floor(Math.random() * COLORS.length)
+            };
+        }
+
+        function makeSpark(initial) {
+            return {
+                x: rand(0, W),
+                y: initial ? rand(0, H) : H + 10,
+                r: rand(0.6, 1.8),
+                vy: -rand(0.05, 0.25),
+                f: rand(0.6, 2.2),
+                p: rand(0, 6.28),
+                ci: Math.random() < 0.6 ? 0 : 1 + Math.floor(Math.random() * COLORS.length)
+            };
+        }
+
+        function resize() {
+            dpr = Math.min(window.devicePixelRatio || 1, 1.25);
+            W = window.innerWidth;
+            H = window.innerHeight;
+            canvas.width = Math.round(W * dpr);
+            canvas.height = Math.round(H * dpr);
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+            const nOrbs = Math.max(12, Math.min(28, Math.round(W * H / 60000)));
+            const nSparks = Math.max(24, Math.min(60, Math.round(W * H / 30000)));
+            orbs = Array.from({ length: nOrbs }, function () { return makeOrb(true); });
+            sparks = Array.from({ length: nSparks }, function () { return makeSpark(true); });
+        }
+
+        function frame(t) {
+            if (!fxRunning) return;
+
+            ctx.clearRect(0, 0, W, H);
+            ctx.globalCompositeOperation = 'lighter';
+            const time = t / 1000;
+
+            for (let i = 0; i < orbs.length; i++) {
+                const o = orbs[i];
+                o.y += o.vy;
+                o.x += Math.sin(time * o.speed + o.phase) * 0.25;
+
+                const dx = o.x - mouse.x, dy = o.y - mouse.y;
+                const d2 = dx * dx + dy * dy;
+                if (d2 < 22000) {
+                    const d = Math.sqrt(d2) || 1;
+                    o.vx += (dx / d) * (1 - d / 148) * 1.4 * 0.35;
+                }
+                o.x += o.vx;
+                o.vx *= 0.92;
+
+                if (o.y < -o.r * 2) { orbs[i] = makeOrb(false); continue; }
+
+                ctx.globalAlpha = o.a;
+                ctx.drawImage(orbSprites[o.ci], o.x - o.r, o.y - o.r, o.r * 2, o.r * 2);
+            }
+
+            for (let i = 0; i < sparks.length; i++) {
+                const s = sparks[i];
+                s.y += s.vy;
+                s.x += Math.sin(time * 0.5 + s.p) * 0.12;
+                if (s.y < -10) { sparks[i] = makeSpark(false); continue; }
+
+                const tw = (Math.sin(time * s.f + s.p) + 1) / 2;
+                const size = s.r * 7;
+                ctx.globalAlpha = 0.15 + tw * 0.75;
+                ctx.drawImage(sparkSprites[s.ci], s.x - size / 2, s.y - size / 2, size, size);
+            }
+            ctx.globalAlpha = 1;
+
+            requestAnimationFrame(frame);
+        }
+
+        function startFx() {
+            if (reduce || fxRunning || document.hidden) return;
+            if (liveModal.classList.contains('open')) return;
+            fxRunning = true;
+            requestAnimationFrame(frame);
+        }
+
+        function stopFx() { fxRunning = false; }
+
+        document.addEventListener('visibilitychange', function () {
+            if (document.hidden) stopFx(); else startFx();
+        });
+
+        window.addEventListener('resize', resize);
+        window.addEventListener('mousemove', function (e) {
+            mouse.x = e.clientX;
+            mouse.y = e.clientY;
+            glow.style.opacity = 1;
+            glow.style.transform = 'translate3d(' + e.clientX + 'px,' + e.clientY + 'px,0)';
+        });
+        window.addEventListener('mouseleave', function () {
+            mouse.x = mouse.y = -9999;
+            glow.style.opacity = 0;
+        });
+
+        resize();
+        startFx();
+    </script>
+</body>
+</html>
